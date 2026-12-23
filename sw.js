@@ -1,5 +1,5 @@
-const CACHE_NAME = 'word-match-mahjong-v1';
-const ASSETS = [
+const CACHE_NAME = 'word-match-mahjong-v2';
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -7,12 +7,17 @@ const ASSETS = [
   './js/words-bank.js',
   './js/sound.js',
   './js/game.js',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './data/meta.json',
+  './data/a1.json',
+  './data/a2.json',
+  './data/b1.json',
+  './data/b2.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
   );
 });
 

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#134136" />
-  <title>词牌连连看 · CEFR A1–B2 麻将风英语背词</title>
-  <meta name="description" content="麻将牌风格 CEFR A1–B2 英语单词连连看，内置 416 个分级核心词，支持翡翠麻将牌阵与左英右中分栏、盲翻记忆、实时发音与手机离线畅玩。" />
+  <title>词牌连连看 · CEFR A1–B2 标准大词库（3,666 词）</title>
+  <meta name="description" content="麻将牌风格 CEFR A1–B2 标准大词库英语单词连连看，内置 3,666 个高频分级词，支持按词频单元刷词、未掌握优先、错词专练、双牌阵与手机离线畅玩。" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
@@ -25,7 +25,7 @@
             <h1>词牌连连看</h1>
             <span id="active-level-pill" class="level-badge" data-level="A1">CEFR A1</span>
           </div>
-          <p id="active-level-desc" class="brand-subtitle">点选对应的英文牌与中文牌，清脆翻牌消除</p>
+          <p id="active-level-desc" class="brand-subtitle">Oxford CEFR 标准大词库（3,666 词）· 点选对应英文牌与中文牌消除</p>
         </div>
       </div>
 
@@ -76,9 +76,9 @@
         </div>
 
         <div class="control-selects">
-          <label class="select-chip" for="select-category">
-            <span>主题</span>
-            <select id="select-category" aria-label="选择本级词汇主题"></select>
+          <label class="select-chip" for="select-pack">
+            <span>出牌</span>
+            <select id="select-pack" aria-label="选择出牌范围或高频单元"></select>
           </label>
           <label class="select-chip" for="select-size">
             <span>牌量</span>
@@ -109,9 +109,11 @@
           <span class="stat-k">用时</span>
           <strong id="stat-timer" class="stat-v mono">00:00</strong>
         </div>
-        <div class="stat-cell desktop-only">
-          <span class="stat-k">本级已掌握</span>
-          <strong id="stat-mastered" class="stat-v">0 / 128</strong>
+        <div class="stat-cell">
+          <button id="btn-mistakes-quick" class="mistake-pill" type="button" title="点击进入本级错词专练">
+            <span>错词本</span>
+            <strong id="stat-mistakes">0</strong>
+          </button>
         </div>
       </div>
       <div class="progress-rail" aria-hidden="true">
@@ -122,10 +124,13 @@
     <!-- Mahjong Tabletop -->
     <main id="mahjong-table" class="mahjong-table" aria-label="麻将词牌桌面">
       <div class="table-legend">
-        <span class="legend-item"><i class="dot en"></i>英文牌（点右上角喇叭可听读）</span>
+        <span class="legend-item"><i class="dot en"></i>英文牌（点右上角喇叭听读）</span>
         <span class="legend-item"><i class="dot zh"></i>中文释义牌</span>
         <span id="table-tip" class="legend-tip">任意点选 1 张英文牌 + 1 张对应中文牌即可消除</span>
       </div>
+
+      <!-- Loading / Notice banner -->
+      <div id="table-status" class="table-status hidden" role="status">正在加载词库...</div>
 
       <!-- Mixed Mahjong Grid View -->
       <div id="board-mahjong" class="mahjong-grid" role="list" aria-label="麻将混排牌阵"></div>
@@ -168,15 +173,15 @@
           <strong id="summary-max-combo">×16</strong>
         </div>
         <div class="summary-metric">
-          <span>本级进度</span>
-          <strong id="summary-mastered">16 / 128</strong>
+          <span>本级已掌握</span>
+          <strong id="summary-mastered">16 / 892</strong>
         </div>
       </div>
 
       <div class="review-box">
         <div class="review-head">
           <h3>本局词牌复盘</h3>
-          <span>点喇叭重听发音 · 易错词已置顶标记</span>
+          <span>点喇叭重听发音 · 易错词已自动收入错词本</span>
         </div>
         <ul id="review-list" class="review-list"></ul>
       </div>
@@ -188,7 +193,7 @@
     </section>
 
     <footer class="app-footer">
-      <p>CEFR A1–B2 精选 416 词 · 手机浏览器可点击「添加到主屏幕」离线畅玩 · 快捷键：<kbd>R</kbd> 新牌局，<kbd>S</kbd> 洗牌，<kbd>Esc</kbd> 取消</p>
+      <p>CEFR A1–B2 标准大词库（3,666 词 · 按词频排序）· 支持「添加到主屏幕」离线刷词 · 快捷键：<kbd>R</kbd> 新牌局，<kbd>S</kbd> 洗牌，<kbd>Esc</kbd> 取消</p>
     </footer>
   </div>
 

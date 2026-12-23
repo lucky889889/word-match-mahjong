@@ -1,37 +1,41 @@
 /**
- * 词牌连连看核心游戏引擎
- * - 支持 CEFR A1 / A2 / B1 / B2 四个英语等级切换（共 416 词）
- * - 支持「麻将混排牌阵」与「左英右中分栏」双布局
- * - 支持「明牌消除」与「盲翻记忆」双玩法
- * - 支持洗牌重排、连击计数、语音朗读、本地分等级掌握度记录与回合复盘
+ * 词牌连连看核心游戏引擎（3,666 词 CEFR A1–B2 标准大词库版）
+ * - 按需异步加载 data/a1.json .. data/b2.json
+ * - 支持「未掌握优先」「错词专练」「全级随机」以及「每 50 词高频单元」出牌
+ * - 自动防止同局中文释义撞车
+ * - 本地持久记录各等级已掌握词汇与错词本
  */
 (() => {
-  const STORAGE_KEY = 'word_match_mahjong_mastered_v1';
+  const STORAGE_MASTERED = 'word_match_mahjong_mastered_v2';
+  const STORAGE_MISTAKES = 'word_match_mahjong_mistakes_v2';
 
   const isNarrow = window.innerWidth <= 640;
 
   const state = {
     level: 'A1',
-    category: 'all',
+    pack: 'smart',          // 'smart' | 'mistakes' | 'random' | 'unit-1' .. 'unit-N'
     layout: 'mahjong',      // 'mahjong' | 'split'
     mode: 'match',          // 'match' | 'memory'
     pairCount: isNarrow ? 12 : 16,
     tableTheme: 'jade',     // 'jade' | 'wood'
+    currentWords: [],       // full array for active level
     roundWords: [],
-    mixedTiles: [],         // [{ word, side, uid }]
+    mixedTiles: [],
     splitEnTiles: [],
     splitZhTiles: [],
-    selectedEn: null,       // { id, uid }
-    selectedZh: null,       // { id, uid }
+    selectedEn: null,
+    selectedZh: null,
     matchedIds: new Set(),
     mistakeIds: new Set(),
     masteredByLevel: { A1: [], A2: [], B1: [], B2: [] },
+    mistakesByLevel: { A1: [], A2: [], B1: [], B2: [] },
     recentByLevel: { A1: [], A2: [], B1: [], B2: [] },
     attempts: 0,
     correctMatches: 0,
     combo: 0,
     maxCombo: 0,
     locked: false,
+    loading: false,
     timerId: null,
     startTime: null,
     elapsedSec: 0
@@ -41,7 +45,7 @@
     levelTabs: document.getElementById('level-tabs'),
     activeLevelPill: document.getElementById('active-level-pill'),
     activeLevelDesc: document.getElementById('active-level-desc'),
-    selectCategory: document.getElementById('select-category'),
+    selectPack: document.getElementById('select-pack'),
     selectSize: document.getElementById('select-size'),
     layoutMahjong: document.getElementById('layout-mahjong'),
     layoutSplit: document.getElementById('layout-split'),
@@ -54,13 +58,15 @@
     btnShuffle: document.getElementById('btn-shuffle'),
     btnHint: document.getElementById('btn-hint'),
     btnRestart: document.getElementById('btn-restart'),
+    btnMistakesQuick: document.getElementById('btn-mistakes-quick'),
     statProgress: document.getElementById('stat-progress'),
     statCombo: document.getElementById('stat-combo'),
     statAccuracy: document.getElementById('stat-accuracy'),
     statTimer: document.getElementById('stat-timer'),
-    statMastered: document.getElementById('stat-mastered'),
+    statMistakes: document.getElementById('stat-mistakes'),
     progressFill: document.getElementById('progress-fill'),
     tableTip: document.getElementById('table-tip'),
+    tableStatus: document.getElementById('table-status'),
     boardMahjong: document.getElementById('board-mahjong'),
     boardSplit: document.getElementById('board-split'),
     splitEn: document.getElementById('split-en'),
@@ -96,47 +102,63 @@
     return `${m}:${s}`;
   }
 
-  function loadProgress() {
+  function loadStorage() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const mRaw = localStorage.getItem(STORAGE_MASTERED);
+      if (mRaw) {
+        const parsed = JSON.parse(mRaw);
         CEFR_LEVELS.forEach((l) => {
-          if (Array.isArray(parsed[l.id])) {
-            state.masteredByLevel[l.id] = parsed[l.id];
-          }
+          if (Array.isArray(parsed[l.id])) state.masteredByLevel[l.id] = parsed[l.id];
         });
       }
-    } catch (_) {
-      // Ignore storage unavailable
-    }
+      const eRaw = localStorage.getItem(STORAGE_MISTAKES);
+      if (eRaw) {
+        const parsed = JSON.parse(eRaw);
+        CEFR_LEVELS.forEach((l) => {
+          if (Array.isArray(parsed[l.id])) state.mistakesByLevel[l.id] = parsed[l.id];
+        });
+      }
+    } catch (_) {}
   }
 
-  function saveProgress() {
+  function saveStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.masteredByLevel));
-    } catch (_) {
-      // Ignore storage unavailable
-    }
+      localStorage.setItem(STORAGE_MASTERED, JSON.stringify(state.masteredByLevel));
+      localStorage.setItem(STORAGE_MISTAKES, JSON.stringify(state.mistakesByLevel));
+    } catch (_) {}
   }
 
-  function addMastered(level, wordId) {
+  function recordMastered(level, wordId) {
     const arr = state.masteredByLevel[level];
     if (!arr.includes(wordId)) {
       arr.push(wordId);
-      saveProgress();
+      saveStorage();
       renderLevelTabs();
+    }
+    // 如果在错词专练模式中零失误配对了该词，将其移出错词本
+    if (state.pack === 'mistakes' && !state.mistakeIds.has(wordId)) {
+      const mList = state.mistakesByLevel[level];
+      const idx = mList.indexOf(wordId);
+      if (idx !== -1) {
+        mList.splice(idx, 1);
+        saveStorage();
+      }
     }
   }
 
-  function getCurrentLevelWords() {
-    return WORD_BANK[state.level] || [];
+  function recordMistake(level, wordId) {
+    const mList = state.mistakesByLevel[level];
+    if (!mList.includes(wordId)) {
+      mList.push(wordId);
+      saveStorage();
+    }
   }
 
   function renderLevelTabs() {
     els.levelTabs.innerHTML = '';
     CEFR_LEVELS.forEach((lvl) => {
-      const total = WORD_BANK[lvl.id].length;
+      const loaded = WordBankLoader.getCached(lvl.id);
+      const total = loaded ? loaded.length : lvl.count;
       const mastered = state.masteredByLevel[lvl.id].length;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -149,32 +171,80 @@
           <span class="level-tab-name"><i class="level-dot" style="background:${lvl.accent}"></i>${lvl.label}</span>
           <span class="level-tab-desc">${lvl.desc}</span>
         </span>
-        <span class="level-tab-count" title="已掌握 / 总词数">${mastered}/${total}</span>
+        <span class="level-tab-count" title="已掌握 / 本级总词数">${mastered}/${total}</span>
       `;
       btn.addEventListener('click', () => switchLevel(lvl.id));
       els.levelTabs.appendChild(btn);
     });
 
     const activeInfo = CEFR_LEVELS.find((l) => l.id === state.level);
+    const totalAll = WordBankLoader.getTotalCount().toLocaleString();
     els.activeLevelPill.textContent = `CEFR ${state.level}`;
     els.activeLevelPill.dataset.level = state.level;
-    els.activeLevelDesc.textContent = `${activeInfo.desc} · 点选对应的英文牌与中文牌即可清脆翻牌消除`;
+    els.activeLevelDesc.textContent = `${activeInfo.desc} · 全库 ${totalAll} 词按词频分单元，点选对应英中词牌消除`;
   }
 
-  function populateCategories() {
-    const cats = LEVEL_CATEGORIES[state.level] || [];
-    const words = getCurrentLevelWords();
-    els.selectCategory.innerHTML = '';
-    cats.forEach((cat) => {
-      const count = cat.id === 'all'
-        ? words.length
-        : words.filter((w) => w.category === cat.id).length;
+  function populatePackOptions() {
+    const words = state.currentWords;
+    const total = words.length;
+    const masteredSet = new Set(state.masteredByLevel[state.level]);
+    const unmasteredCount = words.filter((w) => !masteredSet.has(w.id)).length;
+    const mistakeCount = state.mistakesByLevel[state.level].length;
+
+    els.selectPack.innerHTML = '';
+
+    const smartGroup = document.createElement('optgroup');
+    smartGroup.label = '智能出牌模式';
+    [
+      { value: 'smart', label: `未掌握优先 (剩 ${unmasteredCount} 词)` },
+      { value: 'mistakes', label: `本级错词专练 (${mistakeCount} 词)` },
+      { value: 'random', label: `全级随机抽牌 (${total} 词)` }
+    ].forEach((optData) => {
       const opt = document.createElement('option');
-      opt.value = cat.id;
-      opt.textContent = `${cat.label} (${count})`;
-      els.selectCategory.appendChild(opt);
+      opt.value = optData.value;
+      opt.textContent = optData.label;
+      smartGroup.appendChild(opt);
     });
-    els.selectCategory.value = state.category;
+    els.selectPack.appendChild(smartGroup);
+
+    // 高频 50 词分单元
+    const unitGroup = document.createElement('optgroup');
+    unitGroup.label = `高频单元（每 ${UNIT_SIZE} 词一关）`;
+    const unitCount = Math.ceil(total / UNIT_SIZE);
+    for (let u = 1; u <= unitCount; u++) {
+      const startIdx = (u - 1) * UNIT_SIZE;
+      const slice = words.slice(startIdx, startIdx + UNIT_SIZE);
+      const done = slice.filter((w) => masteredSet.has(w.id)).length;
+      const opt = document.createElement('option');
+      opt.value = `unit-${u}`;
+      const badge = done === slice.length ? ' ✓' : '';
+      opt.textContent = `第 ${u} 单元 (${startIdx + 1}–${startIdx + slice.length}) · ${done}/${slice.length}${badge}`;
+      unitGroup.appendChild(opt);
+    }
+    els.selectPack.appendChild(unitGroup);
+
+    // Ensure selected value is valid
+    const valid = Array.from(els.selectPack.options).some((o) => o.value === state.pack);
+    if (!valid) state.pack = 'smart';
+    els.selectPack.value = state.pack;
+  }
+
+  // 从候选池中抽取不重复中文释义的 N 个词，确保牌桌零歧义
+  function takeUniqueZh(pools, targetCount) {
+    const picked = [];
+    const usedIds = new Set();
+    const usedZh = new Set();
+
+    for (const pool of pools) {
+      for (const word of pool) {
+        if (picked.length >= targetCount) return picked;
+        if (usedIds.has(word.id) || usedZh.has(word.zh)) continue;
+        usedIds.add(word.id);
+        usedZh.add(word.zh);
+        picked.push(word);
+      }
+    }
+    return picked;
   }
 
   function pickRoundWords(reuseSame = false) {
@@ -182,28 +252,45 @@
       return state.roundWords.slice();
     }
 
-    const words = getCurrentLevelWords();
-    let pool = state.category === 'all'
-      ? words
-      : words.filter((w) => w.category === state.category);
+    const words = state.currentWords;
+    const masteredSet = new Set(state.masteredByLevel[state.level]);
+    const mistakeSet = new Set(state.mistakesByLevel[state.level]);
+    const recentSet = new Set(state.recentByLevel[state.level]);
+    let picked = [];
 
-    // 如果单个主题只有 16 词而用户选了 20 组，则自动从本级其他词补齐
-    if (pool.length < state.pairCount) {
-      const extras = shuffle(words.filter((w) => !pool.some((p) => p.id === w.id)));
-      pool = pool.concat(extras.slice(0, state.pairCount - pool.length));
-    }
-
-    const recent = state.recentByLevel[state.level];
-    const fresh = pool.filter((w) => !recent.includes(w.id));
-    let picked;
-    if (fresh.length >= state.pairCount) {
-      picked = shuffle(fresh).slice(0, state.pairCount);
+    if (state.pack === 'mistakes') {
+      const mistakes = words.filter((w) => mistakeSet.has(w.id));
+      if (mistakes.length === 0) {
+        return [];
+      }
+      const target = Math.min(state.pairCount, mistakes.length);
+      picked = takeUniqueZh([shuffle(mistakes)], target);
+    } else if (state.pack.startsWith('unit-')) {
+      const unitNum = Number(state.pack.replace('unit-', '')) || 1;
+      const startIdx = (unitNum - 1) * UNIT_SIZE;
+      const unitWords = words.slice(startIdx, startIdx + UNIT_SIZE);
+      const unmastered = shuffle(unitWords.filter((w) => !masteredSet.has(w.id) && !recentSet.has(w.id)));
+      const unmasteredRecent = shuffle(unitWords.filter((w) => !masteredSet.has(w.id) && recentSet.has(w.id)));
+      const mastered = shuffle(unitWords.filter((w) => masteredSet.has(w.id)));
+      const target = Math.min(state.pairCount, unitWords.length);
+      picked = takeUniqueZh([unmastered, unmasteredRecent, mastered], target);
+    } else if (state.pack === 'random') {
+      const fresh = shuffle(words.filter((w) => !recentSet.has(w.id)));
+      const rest = shuffle(words.filter((w) => recentSet.has(w.id)));
+      picked = takeUniqueZh([fresh, rest], state.pairCount);
     } else {
-      const rest = pool.filter((w) => !fresh.some((f) => f.id === w.id));
-      picked = shuffle(fresh).concat(shuffle(rest)).slice(0, state.pairCount);
+      // 'smart': 未掌握优先（按高频窗口取词，保证循序渐进又有新鲜感）
+      const unmasteredAll = words.filter((w) => !masteredSet.has(w.id));
+      const priorityWindow = unmasteredAll.slice(0, Math.max(state.pairCount * 4, 80));
+      const freshPriority = shuffle(priorityWindow.filter((w) => !recentSet.has(w.id)));
+      const restUnmastered = shuffle(unmasteredAll.filter((w) => !freshPriority.some((f) => f.id === w.id)));
+      const reviewMistakes = shuffle(words.filter((w) => mistakeSet.has(w.id)));
+      const masteredFallback = shuffle(words.filter((w) => masteredSet.has(w.id)));
+      picked = takeUniqueZh([freshPriority, reviewMistakes, restUnmastered, masteredFallback], state.pairCount);
     }
 
-    state.recentByLevel[state.level] = recent.concat(picked.map((w) => w.id)).slice(-32);
+    const recent = state.recentByLevel[state.level].concat(picked.map((w) => w.id)).slice(-48);
+    state.recentByLevel[state.level] = recent;
     return picked;
   }
 
@@ -233,7 +320,12 @@
       : Math.round((state.correctMatches / state.attempts) * 100);
     els.statAccuracy.textContent = `${acc}%`;
     els.statTimer.textContent = formatTime(state.elapsedSec);
-    els.statMastered.textContent = `${state.masteredByLevel[state.level].length} / ${getCurrentLevelWords().length}`;
+
+    const mCount = state.mistakesByLevel[state.level].length;
+    els.statMistakes.textContent = String(mCount);
+    els.btnMistakesQuick.classList.toggle('has-mistakes', mCount > 0);
+    els.btnMistakesQuick.classList.toggle('active', state.pack === 'mistakes');
+
     els.progressFill.style.width = `${total > 0 ? (matched / total) * 100 : 0}%`;
   }
 
@@ -271,12 +363,12 @@
         <span class="tile-seal">EN</span>
         <span class="tile-speak" role="button" tabindex="-1" title="朗读 ${word.en}" aria-label="朗读 ${word.en}">${speakerSVG}</span>
         <span class="tile-word-en${enLong}">${word.en}</span>
-        <span class="tile-ipa">${word.ipa}</span>
+        <span class="tile-ipa">${word.ipa || ''}</span>
       `
       : `
         <span class="tile-seal">中</span>
         <span class="tile-word-zh${zhLong}">${word.zh}</span>
-        <span class="tile-pos">${word.pos}</span>
+        <span class="tile-pos">${word.pos || ''}</span>
       `;
 
     const backHTML = isMemory
@@ -308,10 +400,49 @@
     return btn;
   }
 
+  function showTableStatus(message, isAction = false) {
+    els.tableStatus.classList.remove('hidden');
+    els.tableStatus.innerHTML = isAction
+      ? `<span>${message}</span><button id="btn-back-smart" class="status-btn" type="button">返回智能出牌</button>`
+      : `<span>${message}</span>`;
+    const backBtn = els.tableStatus.querySelector('#btn-back-smart');
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        state.pack = 'smart';
+        populatePackOptions();
+        startRound();
+      });
+    }
+    els.boardMahjong.classList.add('hidden');
+    els.boardSplit.classList.add('hidden');
+  }
+
+  function hideTableStatus() {
+    els.tableStatus.classList.add('hidden');
+  }
+
   function renderBoard() {
+    if (state.loading) {
+      showTableStatus(`正在加载 CEFR ${state.level} 标准词库...`);
+      return;
+    }
+
+    if (state.roundWords.length === 0) {
+      if (state.pack === 'mistakes') {
+        showTableStatus(`太棒了！CEFR ${state.level} 错词本目前为空，先去刷一局新词吧。`, true);
+      } else {
+        showTableStatus('当前词库为空，请切换其他等级或单元。', true);
+      }
+      return;
+    }
+
+    hideTableStatus();
+
     const isMahjong = state.layout === 'mahjong';
     els.boardMahjong.classList.toggle('hidden', !isMahjong);
     els.boardSplit.classList.toggle('hidden', isMahjong);
+
+    const activePairBucket = state.roundWords.length <= 8 ? '8' : state.roundWords.length <= 12 ? '12' : '16';
 
     els.tableTip.textContent = state.mode === 'memory'
       ? '盲翻模式：绿背为英文牌，红背为中文牌，各翻一张配对'
@@ -320,14 +451,14 @@
         : '左英右中：左侧选英文牌，右侧选对应中文牌即可消除';
 
     if (isMahjong) {
-      els.boardMahjong.dataset.pairs = String(state.pairCount);
+      els.boardMahjong.dataset.pairs = activePairBucket;
       els.boardMahjong.innerHTML = '';
       state.mixedTiles.forEach((item, idx) => {
         els.boardMahjong.appendChild(createTileElement(item, idx));
       });
     } else {
-      els.splitEn.dataset.pairs = String(state.pairCount);
-      els.splitZh.dataset.pairs = String(state.pairCount);
+      els.splitEn.dataset.pairs = activePairBucket;
+      els.splitZh.dataset.pairs = activePairBucket;
       els.splitEn.innerHTML = '';
       els.splitZh.innerHTML = '';
       state.splitEnTiles.forEach((item, idx) => els.splitEn.appendChild(createTileElement(item, idx)));
@@ -373,7 +504,7 @@
   }
 
   function handleTileClick(item, tileEl) {
-    if (state.locked) return;
+    if (state.locked || state.loading) return;
     if (state.matchedIds.has(item.word.id)) return;
 
     startTimerIfNeeded();
@@ -381,7 +512,6 @@
     const { word, side, uid } = item;
     const currentSameSide = side === 'en' ? state.selectedEn : state.selectedZh;
 
-    // 再次点击已选中的牌：明牌模式下取消选中
     if (currentSameSide && currentSameSide.uid === uid) {
       if (state.mode === 'match') {
         tileEl.classList.remove('is-selected');
@@ -394,15 +524,12 @@
       return;
     }
 
-    // 同侧切换另一张牌
     if (currentSameSide) {
       const prevEl = getTileEl(currentSameSide.uid);
       if (prevEl) {
         prevEl.classList.remove('is-selected');
         prevEl.setAttribute('aria-pressed', 'false');
-        if (state.mode === 'memory') {
-          prevEl.classList.add('is-flipped');
-        }
+        if (state.mode === 'memory') prevEl.classList.add('is-flipped');
       }
     }
 
@@ -415,9 +542,7 @@
 
     tileEl.classList.add('is-selected');
     tileEl.setAttribute('aria-pressed', 'true');
-    if (state.mode === 'memory') {
-      tileEl.classList.remove('is-flipped');
-    }
+    if (state.mode === 'memory') tileEl.classList.remove('is-flipped');
     SoundManager.playSelect();
 
     if (state.selectedEn && state.selectedZh) {
@@ -437,7 +562,7 @@
       state.combo += 1;
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
       state.matchedIds.add(enSel.id);
-      addMastered(state.level, enSel.id);
+      recordMastered(state.level, enSel.id);
 
       SoundManager.playMatch(state.combo);
       enEl.classList.remove('is-selected');
@@ -474,6 +599,8 @@
       state.combo = 0;
       state.mistakeIds.add(enSel.id);
       state.mistakeIds.add(zhSel.id);
+      recordMistake(state.level, enSel.id);
+      recordMistake(state.level, zhSel.id);
       SoundManager.playMismatch();
 
       enEl.classList.add('is-mismatch');
@@ -497,7 +624,7 @@
   }
 
   function shuffleRemaining() {
-    if (state.locked) return;
+    if (state.locked || state.loading || state.roundWords.length === 0) return;
     clearSelection();
 
     const shuffleUnmatchedInPlace = (arr) => {
@@ -525,7 +652,7 @@
   }
 
   function showHint() {
-    if (state.locked) return;
+    if (state.locked || state.loading) return;
     const unmatched = state.roundWords.filter((w) => !state.matchedIds.has(w.id));
     if (unmatched.length === 0) return;
 
@@ -550,6 +677,7 @@
   function finishRound() {
     stopTimer();
     SoundManager.playWin();
+    populatePackOptions();
 
     const accuracy = state.attempts === 0
       ? 100
@@ -565,7 +693,7 @@
       title = '漂亮清台，词汇掌握很扎实！';
     } else if (accuracy < 65) {
       stars = '★☆☆';
-      title = '成功清台！记得复盘下方易错词';
+      title = '成功清台！错词已自动收入错词本';
     }
 
     els.summaryKicker.textContent = `本局清台 · CEFR ${state.level}（${state.roundWords.length} 组词）`;
@@ -574,7 +702,7 @@
     els.summaryTime.textContent = formatTime(state.elapsedSec);
     els.summaryAccuracy.textContent = `${accuracy}%`;
     els.summaryMaxCombo.textContent = `×${state.maxCombo}`;
-    els.summaryMastered.textContent = `${state.masteredByLevel[state.level].length} / ${getCurrentLevelWords().length}`;
+    els.summaryMastered.textContent = `${state.masteredByLevel[state.level].length} / ${state.currentWords.length}`;
 
     const sorted = state.roundWords.slice().sort((a, b) => {
       return (state.mistakeIds.has(a.id) ? 0 : 1) - (state.mistakeIds.has(b.id) ? 0 : 1);
@@ -585,15 +713,16 @@
       const hadErr = state.mistakeIds.has(word.id);
       const li = document.createElement('li');
       li.className = `review-item${hadErr ? ' had-mistake' : ''}`;
+      const exText = word.ex || '';
       li.innerHTML = `
         <div>
           <div>
             <span class="review-en">${word.en}</span>
             <span class="review-zh">${word.zh}</span>
-            <span class="review-ipa">${word.ipa}</span>
+            <span class="review-ipa">${word.ipa || ''}</span>
             ${hadErr ? '<span class="review-err">易错</span>' : ''}
           </div>
-          <p class="review-ex">${word.example}</p>
+          ${exText ? `<p class="review-ex">${exText}</p>` : ''}
         </div>
         <button class="review-speak" type="button" title="朗读 ${word.en}" aria-label="朗读 ${word.en}">
           ${speakerSVG}
@@ -636,13 +765,33 @@
     updateStats();
   }
 
-  function switchLevel(levelId) {
-    if (state.level === levelId) return;
+  async function loadAndStartLevel(levelId) {
     state.level = levelId;
-    state.category = 'all';
+    state.pack = 'smart';
+    state.loading = true;
+    stopTimer();
     renderLevelTabs();
-    populateCategories();
-    startRound();
+    renderBoard();
+
+    try {
+      const words = await WordBankLoader.loadLevel(levelId);
+      // Guard against rapid level switches while fetching
+      if (state.level !== levelId) return;
+      state.currentWords = words;
+      state.loading = false;
+      renderLevelTabs();
+      populatePackOptions();
+      startRound();
+    } catch (err) {
+      if (state.level !== levelId) return;
+      state.loading = false;
+      showTableStatus(`加载 CEFR ${levelId} 词库失败，请检查网络后刷新重试。`);
+    }
+  }
+
+  function switchLevel(levelId) {
+    if (state.level === levelId && !state.loading && state.currentWords.length > 0) return;
+    loadAndStartLevel(levelId);
   }
 
   function setLayout(layout) {
@@ -677,13 +826,19 @@
   }
 
   function bindEvents() {
-    els.selectCategory.addEventListener('change', (e) => {
-      state.category = e.target.value;
+    els.selectPack.addEventListener('change', (e) => {
+      state.pack = e.target.value;
       startRound();
     });
 
     els.selectSize.addEventListener('change', (e) => {
       state.pairCount = Number(e.target.value);
+      startRound();
+    });
+
+    els.btnMistakesQuick.addEventListener('click', () => {
+      state.pack = state.pack === 'mistakes' ? 'smart' : 'mistakes';
+      populatePackOptions();
       startRound();
     });
 
@@ -729,18 +884,16 @@
   }
 
   function registerPWA() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   }
 
   function init() {
-    loadProgress();
+    loadStorage();
     els.selectSize.value = String(state.pairCount);
-    renderLevelTabs();
-    populateCategories();
     bindEvents();
-    startRound();
+    loadAndStartLevel('A1');
     registerPWA();
   }
 
