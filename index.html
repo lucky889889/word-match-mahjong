@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#134136" />
   <title>词牌连连看 · CEFR A1–B2 标准大词库（3,666 词）</title>
   <meta name="description" content="麻将牌风格 CEFR A1–B2 标准大词库英语单词连连看，内置 3,666 个高频分级词，支持按词频单元刷词、未掌握优先、错词专练、双牌阵与手机离线畅玩。" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon.svg" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body data-table-theme="jade">
   <div class="app-shell">
@@ -193,12 +194,15 @@
     </section>
 
     <footer class="app-footer">
-      <p>CEFR A1–B2 标准大词库（3,666 词 · 按词频排序）· 支持「添加到主屏幕」离线刷词 · 快捷键：<kbd>R</kbd> 新牌局，<kbd>S</kbd> 洗牌，<kbd>Esc</kbd> 取消</p>
+      <p>CEFR A1–B2 标准大词库（3,666 词 · 按词频排序 · v4）· 支持「添加到主屏幕」离线刷词 · 快捷键：<kbd>R</kbd> 新牌局，<kbd>S</kbd> 洗牌，<kbd>Esc</kbd> 取消</p>
     </footer>
   </div>
 
-  <script src="js/words-bank.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/game.js"></script>
+  <audio id="voice-player" playsinline webkit-playsinline preload="none"></audio>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/words-bank.js?v=4"></script>
+  <script src="js/sound.js?v=4"></script>
+  <script src="js/game.js?v=4"></script>
 </body>
 </html>

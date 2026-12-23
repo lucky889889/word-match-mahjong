@@ -1180,6 +1180,24 @@ body[data-table-theme="wood"] .split-head.zh { color: var(--zh-ink); }
   font-family: inherit;
 }
 
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 999;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(12, 34, 28, 0.94);
+  border: 1px solid var(--gold);
+  color: #f6f1e6;
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
 /* Animations */
 @keyframes tileShake {
   0%, 100% { transform: translateX(0); }

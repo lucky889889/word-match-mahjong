@@ -1,12 +1,12 @@
-const CACHE_NAME = 'word-match-mahjong-v3';
+const CACHE_NAME = 'word-match-mahjong-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './js/words-bank.js',
-  './js/sound.js',
-  './js/game.js',
+  './css/style.css?v=4',
+  './js/words-bank.js?v=4',
+  './js/sound.js?v=4',
+  './js/game.js?v=4',
   './icons/icon.svg',
   './data/meta.json',
   './data/a1.json',
@@ -31,21 +31,41 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // 绝不拦截跨域请求（如外部 MP3 真人发音流），让浏览器原生 <audio> 直接播放
-  if (new URL(event.request.url).origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  // 绝不拦截跨域请求（如外部 MP3 真人发音流）
+  if (url.origin !== self.location.origin) return;
 
+  const isDataOrIcon = url.pathname.includes('/data/') || url.pathname.includes('/icons/');
+
+  if (isDataOrIcon) {
+    // 词库 JSON 与图标：缓存优先 + 后台更新
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const net = fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || net;
+      })
+    );
+    return;
+  }
+
+  // HTML / JS / CSS：网络优先，确保手机 PWA 立即拿到最新修复，离线时回退缓存
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

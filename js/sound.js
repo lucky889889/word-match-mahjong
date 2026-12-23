@@ -1,6 +1,6 @@
 /**
- * 麻将牌清脆碰牌音效（Web Audio API）+ 多源真人英文发音（HTML5 Audio + Web Speech 离线兜底）
- * 解决安卓/iOS/微信内置浏览器缺少系统英文 TTS 语音包或 speechSynthesis 静音的问题。
+ * 麻将牌清脆碰牌音效（Web Audio API）+ 兼容 Firefox/Chrome/Safari 的多源真人英文发音
+ * 采用 DOM 挂载 <audio> + 多 <source> 原生回退，确保单次点击手势内自动切换音源不触发 NotAllowedError。
  */
 const SoundManager = (() => {
   const OXFORD_US_PREFIX = 'https://www.oxfordlearnersdictionaries.com/media/english/us_pron/';
@@ -8,21 +8,32 @@ const SoundManager = (() => {
   let audioCtx = null;
   let soundEnabled = true;
   let speechEnabled = true;
-
-  // 复用单个 HTMLAudioElement，确保在手机 Safari/Chrome 点击手势栈内可稳定触发播放
-  let voiceEl = null;
   let speakToken = 0;
-  let stallTimer = null;
+  let toastTimer = null;
   let cachedVoices = [];
 
-  function ensureVoiceEl() {
-    if (!voiceEl && typeof Audio !== 'undefined') {
-      voiceEl = new Audio();
-      voiceEl.preload = 'auto';
-      voiceEl.setAttribute('playsinline', '');
-      voiceEl.setAttribute('webkit-playsinline', '');
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el || !msg) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 3600);
+  }
+
+  function getVoiceEl() {
+    let el = document.getElementById('voice-player');
+    if (!el) {
+      el = document.createElement('audio');
+      el.id = 'voice-player';
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.preload = 'none';
+      document.body.appendChild(el);
     }
-    return voiceEl;
+    return el;
   }
 
   function refreshVoices() {
@@ -53,7 +64,6 @@ const SoundManager = (() => {
     return audioCtx;
   }
 
-  // 模拟麻将象牙牌轻敲的清脆短促声
   function playTileClack(startOffset = 0, pitch = 1.0, volume = 0.09) {
     if (!soundEnabled) return;
     const ctx = getContext();
@@ -163,42 +173,33 @@ const SoundManager = (() => {
   }
 
   function speakViaWebSpeech(word, token) {
-    if (token !== speakToken || !('speechSynthesis' in window)) return;
+    if (token !== speakToken) return false;
+    if (!('speechSynthesis' in window)) return false;
     try {
       const synth = window.speechSynthesis;
-      const doSpeak = () => {
-        if (token !== speakToken) return;
-        const utter = new SpeechSynthesisUtterance(word);
-        utter.lang = 'en-US';
-        utter.rate = 0.92;
-        utter.pitch = 1.0;
-        const enVoice = pickEnglishVoice();
-        if (enVoice) utter.voice = enVoice;
-        if (synth.paused) synth.resume();
-        synth.speak(utter);
-      };
-
-      if (synth.speaking || synth.pending) {
-        synth.cancel();
-        // 避免 Chrome/Safari 上 cancel 后立刻 speak 被吞音
-        setTimeout(doSpeak, 60);
-      } else {
-        doSpeak();
-      }
-    } catch (_) {}
+      const utter = new SpeechSynthesisUtterance(word);
+      utter.lang = 'en-US';
+      utter.rate = 0.92;
+      utter.pitch = 1.0;
+      const enVoice = pickEnglishVoice();
+      if (enVoice) utter.voice = enVoice;
+      if (synth.speaking || synth.pending) synth.cancel();
+      if (synth.paused) synth.resume();
+      synth.speak(utter);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function stopVoice() {
     speakToken += 1;
-    if (stallTimer) {
-      clearTimeout(stallTimer);
-      stallTimer = null;
-    }
-    if (voiceEl) {
+    const el = document.getElementById('voice-player');
+    if (el) {
       try {
-        voiceEl.onerror = null;
-        voiceEl.onplaying = null;
-        voiceEl.pause();
+        el.pause();
+        el.innerHTML = '';
+        el.removeAttribute('src');
       } catch (_) {}
     }
     if ('speechSynthesis' in window) {
@@ -210,72 +211,73 @@ const SoundManager = (() => {
 
   function speak(wordOrObj, { force = false } = {}) {
     if (!force && !speechEnabled) return;
-    const en = typeof wordOrObj === 'string' ? wordOrObj.trim() : (wordOrObj && wordOrObj.en ? wordOrObj.en.trim() : '');
+    const en = typeof wordOrObj === 'string'
+      ? wordOrObj.trim()
+      : (wordOrObj && wordOrObj.en ? wordOrObj.en.trim() : '');
     const au = typeof wordOrObj === 'object' && wordOrObj && wordOrObj.au ? wordOrObj.au : '';
     if (!en) return;
 
     stopVoice();
     const token = speakToken;
 
-    // 多源真人 MP3 发音队列：有道美音（国内外均快）→ Oxford 录音室原声 → 有道英音 → 本地 Web Speech 离线兜底
-    const urls = [
-      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(en)}&type=2`
-    ];
-    if (au) {
-      urls.push(`${OXFORD_US_PREFIX}${au}`);
-    }
-    urls.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(en)}&type=1`);
-
-    const el = ensureVoiceEl();
-    if (!el || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-      speakViaWebSpeech(en, token);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (!speakViaWebSpeech(en, token) && force) {
+        showToast('当前离线，且浏览器缺少本地英文语音包');
+      }
       return;
     }
 
-    let idx = 0;
+    const enc = encodeURIComponent(en);
+    const encLower = encodeURIComponent(en.toLowerCase());
+    const urls = [
+      `https://dict.youdao.com/dictvoice?audio=${enc}&type=2`,
+      ...(au ? [`${OXFORD_US_PREFIX}${au}`] : []),
+      `https://ssl.gstatic.com/dictionary/static/sounds/20200429/${encLower}--_us_1.mp3`,
+      `https://api.dictionaryapi.dev/media/pronunciations/en/${encLower}-us.mp3`,
+      `https://dict.youdao.com/dictvoice?audio=${enc}&type=1`
+    ];
 
-    const tryNext = () => {
-      if (token !== speakToken) return;
-      if (stallTimer) {
-        clearTimeout(stallTimer);
-        stallTimer = null;
+    const el = getVoiceEl();
+    el.innerHTML = '';
+    el.removeAttribute('src');
+    el.muted = false;
+    el.volume = 1.0;
+
+    // 挂载多个 <source>，浏览器会在同一次用户点击手势内自动顺次尝试每个音频源
+    urls.forEach((url, index) => {
+      const src = document.createElement('source');
+      src.src = url;
+      src.type = 'audio/mpeg';
+      if (index === urls.length - 1) {
+        src.addEventListener('error', () => {
+          if (token !== speakToken) return;
+          const ok = speakViaWebSpeech(en, token);
+          if (!ok && force) {
+            showToast('语音加载失败，请检查网络连接或关闭拦截插件');
+          }
+        });
       }
-      if (idx >= urls.length) {
-        speakViaWebSpeech(en, token);
-        return;
+      el.appendChild(src);
+    });
+
+    try {
+      el.load();
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (token !== speakToken) return;
+          if (err && err.name === 'NotAllowedError') {
+            showToast('浏览器拦截了音频播放：请点地址栏左侧锁图标允许播放音频');
+            return;
+          }
+          // AbortError 常见于快速连续点击下一词，无需提示
+          if (err && err.name === 'AbortError') return;
+          speakViaWebSpeech(en, token);
+        });
       }
-
-      const url = urls[idx++];
-      let advanced = false;
-      const failOver = () => {
-        if (advanced || token !== speakToken) return;
-        advanced = true;
-        tryNext();
-      };
-
-      el.onplaying = () => {
-        if (stallTimer) {
-          clearTimeout(stallTimer);
-          stallTimer = null;
-        }
-      };
-      el.onerror = failOver;
-
-      // 若 2.4 秒内未开始播放则自动切到下一个音源
-      stallTimer = setTimeout(failOver, 2400);
-
-      try {
-        el.src = url;
-        const p = el.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(failOver);
-        }
-      } catch (_) {
-        failOver();
-      }
-    };
-
-    tryNext();
+    } catch (_) {
+      speakViaWebSpeech(en, token);
+    }
   }
 
   return {
