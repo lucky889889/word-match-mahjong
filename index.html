@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#134136" />
+  <title>词牌连连看 · CEFR A1–B2 麻将风英语背词</title>
+  <meta name="description" content="麻将牌风格 CEFR A1–B2 英语单词连连看，内置 416 个分级核心词，支持翡翠麻将牌阵与左英右中分栏、盲翻记忆、实时发音与手机离线畅玩。" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-table-theme="jade">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="emblem-top">EN</span>
+          <span class="emblem-bottom">词牌</span>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1>词牌连连看</h1>
+            <span id="active-level-pill" class="level-badge" data-level="A1">CEFR A1</span>
+          </div>
+          <p id="active-level-desc" class="brand-subtitle">点选对应的英文牌与中文牌，清脆翻牌消除</p>
+        </div>
+      </div>
+
+      <div class="header-tools" role="group" aria-label="快捷工具">
+        <button id="btn-theme" class="tool-btn" type="button" title="切换桌面风格（翡翠牌桌 / 暖木书桌）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span id="theme-label">暖木桌</span>
+        </button>
+        <button id="btn-speech" class="tool-btn active" type="button" aria-pressed="true" title="开关英文朗读">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>朗读</span>
+        </button>
+        <button id="btn-sound" class="tool-btn active" type="button" aria-pressed="true" title="开关麻将碰牌音效">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>音效</span>
+        </button>
+        <button id="btn-shuffle" class="tool-btn" type="button" title="打乱场上剩余牌位置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          <span>洗牌</span>
+        </button>
+        <button id="btn-hint" class="tool-btn" type="button" title="高亮提示一组可消除词牌">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <span>提示</span>
+        </button>
+        <button id="btn-restart" class="tool-btn gold" type="button" title="发一局新牌 (快捷键 R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>新牌局</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CEFR Level Bar -->
+    <nav id="level-tabs" class="level-tabs" role="tablist" aria-label="选择英语难度等级"></nav>
+
+    <!-- Controls & Live Stats Panel -->
+    <section class="control-deck" aria-label="牌局设置与进度">
+      <div class="control-top">
+        <div class="control-switches">
+          <div class="pill-group" role="tablist" aria-label="牌阵布局">
+            <button id="layout-mahjong" class="pill-btn active" role="tab" aria-selected="true" type="button" data-layout="mahjong">麻将牌阵</button>
+            <button id="layout-split" class="pill-btn" role="tab" aria-selected="false" type="button" data-layout="split">左英右中</button>
+          </div>
+
+          <div class="pill-group" role="tablist" aria-label="翻牌模式">
+            <button id="mode-match" class="pill-btn active" role="tab" aria-selected="true" type="button" data-mode="match">明牌消除</button>
+            <button id="mode-memory" class="pill-btn" role="tab" aria-selected="false" type="button" data-mode="memory">盲翻记忆</button>
+          </div>
+        </div>
+
+        <div class="control-selects">
+          <label class="select-chip" for="select-category">
+            <span>主题</span>
+            <select id="select-category" aria-label="选择本级词汇主题"></select>
+          </label>
+          <label class="select-chip" for="select-size">
+            <span>牌量</span>
+            <select id="select-size" aria-label="选择同屏词牌数量">
+              <option value="8">8 组 · 16 张</option>
+              <option value="12">12 组 · 24 张</option>
+              <option value="16" selected>16 组 · 32 张</option>
+              <option value="20">20 组 · 40 张</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="stats-bar" aria-live="polite">
+        <div class="stat-cell">
+          <span class="stat-k">已翻掉</span>
+          <strong id="stat-progress" class="stat-v">0 / 16</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">连击</span>
+          <strong id="stat-combo" class="stat-v gold">0</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">正确率</span>
+          <strong id="stat-accuracy" class="stat-v">100%</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">用时</span>
+          <strong id="stat-timer" class="stat-v mono">00:00</strong>
+        </div>
+        <div class="stat-cell desktop-only">
+          <span class="stat-k">本级已掌握</span>
+          <strong id="stat-mastered" class="stat-v">0 / 128</strong>
+        </div>
+      </div>
+      <div class="progress-rail" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- Mahjong Tabletop -->
+    <main id="mahjong-table" class="mahjong-table" aria-label="麻将词牌桌面">
+      <div class="table-legend">
+        <span class="legend-item"><i class="dot en"></i>英文牌（点右上角喇叭可听读）</span>
+        <span class="legend-item"><i class="dot zh"></i>中文释义牌</span>
+        <span id="table-tip" class="legend-tip">任意点选 1 张英文牌 + 1 张对应中文牌即可消除</span>
+      </div>
+
+      <!-- Mixed Mahjong Grid View -->
+      <div id="board-mahjong" class="mahjong-grid" role="list" aria-label="麻将混排牌阵"></div>
+
+      <!-- Left EN / Right ZH Split View -->
+      <div id="board-split" class="split-board hidden" aria-label="左英右中分栏牌阵">
+        <section class="split-side" aria-label="英文词牌区">
+          <div class="split-head en">English · 英文牌</div>
+          <div id="split-en" class="split-grid" role="list"></div>
+        </section>
+        <div class="split-divider" aria-hidden="true"></div>
+        <section class="split-side" aria-label="中文释义牌区">
+          <div class="split-head zh">中文 · 释义牌</div>
+          <div id="split-zh" class="split-grid" role="list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Round Complete Summary -->
+    <section id="round-summary" class="round-summary hidden" aria-live="polite" aria-label="本局结算与复盘">
+      <div class="summary-top">
+        <div>
+          <p id="summary-kicker" class="summary-kicker">本局清台 · CEFR A1</p>
+          <h2 id="summary-title" class="summary-title">清脆通关，手感火热！</h2>
+        </div>
+        <div id="summary-stars" class="summary-stars" aria-label="星级评价">★★★</div>
+      </div>
+
+      <div class="summary-cards">
+        <div class="summary-metric">
+          <span>用时</span>
+          <strong id="summary-time" class="mono">00:00</strong>
+        </div>
+        <div class="summary-metric">
+          <span>配对正确率</span>
+          <strong id="summary-accuracy">100%</strong>
+        </div>
+        <div class="summary-metric">
+          <span>最高连击</span>
+          <strong id="summary-max-combo">×16</strong>
+        </div>
+        <div class="summary-metric">
+          <span>本级进度</span>
+          <strong id="summary-mastered">16 / 128</strong>
+        </div>
+      </div>
+
+      <div class="review-box">
+        <div class="review-head">
+          <h3>本局词牌复盘</h3>
+          <span>点喇叭重听发音 · 易错词已置顶标记</span>
+        </div>
+        <ul id="review-list" class="review-list"></ul>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-replay-same" class="action-btn secondary" type="button">再打一次这局词</button>
+        <button id="btn-next-round" class="action-btn primary" type="button">开新一局</button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <p>CEFR A1–B2 精选 416 词 · 手机浏览器可点击「添加到主屏幕」离线畅玩 · 快捷键：<kbd>R</kbd> 新牌局，<kbd>S</kbd> 洗牌，<kbd>Esc</kbd> 取消</p>
+    </footer>
+  </div>
+
+  <script src="js/words-bank.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

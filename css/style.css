@@ -1,0 +1,1273 @@
+/* =========================================================
+   词牌连连看 · 翡翠麻将牌桌 & 暖木书桌 双主题设计系统
+   ========================================================= */
+
+:root {
+  --page-bg: radial-gradient(ellipse at 50% 0%, #1c5b4b 0%, #113b31 55%, #0a2620 100%);
+  --page-solid: #113b31;
+  --panel-bg: rgba(8, 30, 24, 0.56);
+  --panel-border: rgba(227, 182, 93, 0.24);
+  --panel-inner: rgba(255, 255, 255, 0.06);
+
+  --table-bg: radial-gradient(ellipse at 50% 35%, #1c604f 0%, #134639 68%, #0e352b 100%);
+  --table-frame: #523420;
+  --table-brass: rgba(229, 184, 96, 0.45);
+
+  --text-main: #f6f1e6;
+  --text-sub: #b4cec5;
+  --text-muted: #86aa9f;
+
+  --gold: #e6b85c;
+  --gold-strong: #f2c86e;
+  --gold-ink: #241907;
+
+  --en-ink: #156c57;
+  --en-tint: #e3f4ee;
+  --zh-ink: #b93c2c;
+  --zh-tint: #fbeae6;
+
+  --tile-face: linear-gradient(180deg, #fffdf9 0%, #f5efe2 100%);
+  --tile-border: #dfd5c1;
+  --tile-ink: #1b2229;
+  --tile-sub: #64717d;
+  --tile-edge-1: #1f6f59;
+  --tile-edge-2: #124a3b;
+  --tile-shadow: rgba(4, 18, 14, 0.42);
+
+  --tile-back-bg: linear-gradient(155deg, #21765f 0%, #145141 100%);
+  --tile-back-border: rgba(230, 184, 92, 0.55);
+
+  --cleared-bg: rgba(6, 26, 20, 0.32);
+  --cleared-border: rgba(227, 182, 93, 0.16);
+
+  --success: #34b37e;
+  --error: #e05252;
+}
+
+body[data-table-theme="wood"] {
+  --page-bg: linear-gradient(180deg, #f3ede1 0%, #e9e0cf 100%);
+  --page-solid: #f3ede1;
+  --panel-bg: rgba(255, 252, 246, 0.88);
+  --panel-border: #d7ccb8;
+  --panel-inner: #ede5d6;
+
+  --table-bg: linear-gradient(180deg, #e5dccb 0%, #dbd0bc 100%);
+  --table-frame: #b8a78c;
+  --table-brass: rgba(154, 122, 72, 0.35);
+
+  --text-main: #20252b;
+  --text-sub: #56606b;
+  --text-muted: #7b848e;
+
+  --gold: #b87c18;
+  --gold-strong: #c98a1e;
+  --gold-ink: #ffffff;
+
+  --tile-shadow: rgba(62, 48, 28, 0.18);
+  --cleared-bg: rgba(162, 148, 124, 0.18);
+  --cleared-border: rgba(138, 122, 98, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--page-bg);
+  background-color: var(--page-solid);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 16px 36px;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-emblem {
+  width: 46px;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--tile-face);
+  border: 1.5px solid var(--tile-border);
+  box-shadow: 0 4px 0 var(--tile-edge-1), 0 6px 0 var(--tile-edge-2), 0 8px 16px var(--tile-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  flex-shrink: 0;
+}
+
+.emblem-top {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--en-ink);
+  letter-spacing: 0.04em;
+}
+
+.emblem-bottom {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--zh-ink);
+  margin-top: 2px;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-copy h1 {
+  margin: 0;
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: #1e8a6e;
+}
+
+.level-badge[data-level="A2"] { background: #2c7fb8; }
+.level-badge[data-level="B1"] { background: #c97a2b; }
+.level-badge[data-level="B2"] { background: #a8443a; }
+
+.brand-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+}
+
+.header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 35px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-sub);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.tool-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  color: var(--text-main);
+}
+
+.tool-btn.active {
+  border-color: var(--gold);
+  color: var(--text-main);
+  background: rgba(230, 184, 92, 0.16);
+}
+
+.tool-btn.active svg {
+  color: var(--gold);
+}
+
+.tool-btn.gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+
+.tool-btn.gold:hover {
+  background: var(--gold-strong);
+  border-color: var(--gold-strong);
+  color: var(--gold-ink);
+}
+
+/* CEFR Level Tabs */
+.level-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.level-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-sub);
+  cursor: pointer;
+  text-align: left;
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.level-tab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(230, 184, 92, 0.55);
+  color: var(--text-main);
+}
+
+.level-tab.active {
+  border-color: var(--gold);
+  background: rgba(230, 184, 92, 0.16);
+  color: var(--text-main);
+  box-shadow: inset 0 0 0 1px rgba(230, 184, 92, 0.25);
+}
+
+body[data-table-theme="wood"] .level-tab.active {
+  background: #ffffff;
+  border-color: var(--gold);
+  box-shadow: 0 3px 10px rgba(60, 44, 20, 0.08);
+}
+
+.level-tab-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.level-tab-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.level-tab-desc {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.level-tab-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--panel-inner);
+  color: var(--text-sub);
+  flex-shrink: 0;
+}
+
+.level-tab.active .level-tab-count {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+/* Control Deck */
+.control-deck {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(8px);
+}
+
+.control-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--panel-inner);
+}
+
+.control-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--panel-inner);
+  border: 1px solid var(--panel-border);
+  gap: 2px;
+}
+
+.pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.pill-btn.active {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.control-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.select-chip select {
+  appearance: none;
+  background-color: var(--panel-inner);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 5px 26px 5px 10px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-main);
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e6b85c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+body[data-table-theme="jade"] .select-chip select option {
+  background: #10352c;
+  color: #f6f1e6;
+}
+
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.stat-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stat-k {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.stat-v {
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-v.gold {
+  color: var(--gold);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.progress-rail {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--panel-inner);
+  overflow: hidden;
+  margin-top: 9px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #32b886 0%, var(--gold) 100%);
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================
+   Mahjong Table Surface
+   ========================================================= */
+.mahjong-table {
+  position: relative;
+  background: var(--table-bg);
+  border: 6px solid var(--table-frame);
+  border-radius: 22px;
+  padding: 14px 16px 20px;
+  box-shadow:
+    inset 0 0 0 1px var(--table-brass),
+    inset 0 10px 30px rgba(0, 0, 0, 0.25),
+    0 18px 42px rgba(0, 0, 0, 0.28);
+}
+
+.table-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed var(--table-brass);
+  font-size: 0.76rem;
+  color: var(--text-sub);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.dot.en { background: #269d7e; }
+.dot.zh { background: #d65240; }
+
+.legend-tip {
+  color: var(--text-muted);
+}
+
+/* Dense Mahjong Mixed Grid */
+.mahjong-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px 9px;
+}
+
+.mahjong-grid[data-pairs="8"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.mahjong-grid[data-pairs="12"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* Split Left-EN / Right-ZH Mahjong Grid */
+.split-board {
+  display: grid;
+  grid-template-columns: 1fr 2px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.split-side {
+  min-width: 0;
+}
+
+.split-head {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.split-head.en { color: #67d8b5; }
+.split-head.zh { color: #f59c87; }
+body[data-table-theme="wood"] .split-head.en { color: var(--en-ink); }
+body[data-table-theme="wood"] .split-head.zh { color: var(--zh-ink); }
+
+.split-divider {
+  width: 2px;
+  align-self: stretch;
+  background: linear-gradient(180deg, transparent, var(--table-brass) 15%, var(--table-brass) 85%, transparent);
+}
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px 8px;
+}
+
+.split-grid[data-pairs="8"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.split-grid[data-pairs="12"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* =========================================================
+   3D Sculpted Ivory Mahjong Tile
+   ========================================================= */
+.mahjong-tile {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 86px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  perspective: 900px;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tile-inner {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mahjong-tile.is-flipped .tile-inner {
+  transform: rotateY(180deg);
+}
+
+.tile-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.2s ease;
+}
+
+/* Ivory Tile Front */
+.tile-front {
+  transform: rotateY(0deg);
+  background: var(--tile-face);
+  border: 1.5px solid var(--tile-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 5px 0 var(--tile-edge-1),
+    0 7px 0 var(--tile-edge-2),
+    0 9px 14px var(--tile-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 6px 6px;
+  overflow: hidden;
+}
+
+/* Carved top inlay stripe differentiating EN vs ZH */
+.tile-front::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--en-ink);
+  opacity: 0.88;
+}
+
+.mahjong-tile[data-side="zh"] .tile-front::before {
+  background: var(--zh-ink);
+}
+
+/* Corner seal stamp */
+.tile-seal {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+
+.mahjong-tile[data-side="en"] .tile-seal {
+  background: var(--en-tint);
+  color: var(--en-ink);
+}
+
+.mahjong-tile[data-side="zh"] .tile-seal {
+  background: var(--zh-tint);
+  color: var(--zh-ink);
+}
+
+.tile-speak {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tile-sub);
+  background: rgba(21, 108, 87, 0.08);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.tile-speak:hover {
+  background: var(--en-tint);
+  color: var(--en-ink);
+}
+
+.tile-speak svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tile-word-en {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--tile-ink);
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  word-break: break-word;
+  padding: 0 2px;
+}
+
+.tile-word-en.long {
+  font-size: 0.84rem;
+}
+
+.tile-word-en.xlong {
+  font-size: 0.76rem;
+  letter-spacing: -0.015em;
+}
+
+.tile-ipa {
+  font-size: 0.68rem;
+  color: var(--tile-sub);
+  margin-top: 3px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-word-zh {
+  font-size: 1.02rem;
+  font-weight: 750;
+  color: #261c18;
+  text-align: center;
+  line-height: 1.22;
+  padding: 0 3px;
+}
+
+.tile-word-zh.long {
+  font-size: 0.86rem;
+}
+
+.tile-pos {
+  font-size: 0.65rem;
+  color: var(--zh-ink);
+  opacity: 0.72;
+  margin-top: 3px;
+  font-weight: 600;
+}
+
+/* Hover & Selection */
+.mahjong-tile:not(.is-matched):hover .tile-front {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 7px 0 var(--tile-edge-1),
+    0 9px 0 var(--tile-edge-2),
+    0 14px 20px var(--tile-shadow);
+}
+
+.mahjong-tile.is-selected .tile-front {
+  transform: translateY(-5px);
+  border-color: var(--gold-strong);
+  background: linear-gradient(180deg, #fffdf4 0%, #fff3cf 100%);
+  box-shadow:
+    0 0 0 2.5px var(--gold-strong),
+    0 8px 0 #b88424,
+    0 10px 0 #825b14,
+    0 16px 24px rgba(0, 0, 0, 0.36);
+}
+
+.mahjong-tile.is-match-flash .tile-front {
+  border-color: var(--success);
+  background: linear-gradient(180deg, #f2fff9 0%, #d3f7e7 100%);
+  box-shadow: 0 0 0 3px rgba(52, 179, 126, 0.55), 0 5px 0 #1f6f59;
+}
+
+.mahjong-tile.is-mismatch .tile-front {
+  border-color: var(--error);
+  background: linear-gradient(180deg, #fff6f6 0%, #fde0e0 100%);
+}
+
+.mahjong-tile.is-mismatch {
+  animation: tileShake 0.34s ease;
+}
+
+.mahjong-tile.is-hint .tile-front,
+.mahjong-tile.is-hint .tile-back {
+  animation: hintGlow 0.75s ease 2;
+}
+
+/* Tile Back: Cleared Slot (Match Mode) OR Carved Jade Back (Memory Mode) */
+.tile-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.mahjong-tile:not(.memory-cover) .tile-back {
+  background: var(--cleared-bg);
+  border: 1.5px dashed var(--cleared-border);
+  color: var(--text-muted);
+}
+
+.cleared-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--success);
+  opacity: 0.85;
+}
+
+.cleared-mark svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cleared-word {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+/* Carved Jade Back in Memory Mode */
+.mahjong-tile.memory-cover .tile-back {
+  background: var(--tile-back-bg);
+  border: 1.5px solid var(--tile-back-border);
+  box-shadow:
+    inset 0 0 0 4px rgba(10, 42, 34, 0.32),
+    0 5px 0 #114336,
+    0 7px 0 #0b2d24,
+    0 9px 14px var(--tile-shadow);
+  color: #f4e4bc;
+}
+
+.mahjong-tile.memory-cover[data-side="zh"] .tile-back {
+  background: linear-gradient(155deg, #9b3a2d 0%, #6f251c 100%);
+  box-shadow:
+    inset 0 0 0 4px rgba(55, 16, 12, 0.3),
+    0 5px 0 #5b1d15,
+    0 7px 0 #3f130d,
+    0 9px 14px var(--tile-shadow);
+}
+
+.memory-glyph {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.memory-num {
+  font-size: 0.68rem;
+  opacity: 0.78;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mahjong-tile.is-matched {
+  cursor: default;
+}
+
+.mahjong-tile.memory-matched .tile-front {
+  opacity: 0.42;
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--tile-edge-2);
+}
+
+/* =========================================================
+   Round Complete Summary
+   ========================================================= */
+.round-summary {
+  margin-top: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  padding: 20px;
+  backdrop-filter: blur(10px);
+  animation: fadeUp 0.3s ease;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.summary-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+}
+
+.summary-title {
+  margin: 2px 0 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+}
+
+.summary-stars {
+  font-size: 1.5rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.summary-metric {
+  background: var(--panel-inner);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+
+.summary-metric span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.summary-metric strong {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.review-box {
+  border-top: 1px solid var(--panel-inner);
+  padding-top: 14px;
+}
+
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.review-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.review-head span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.review-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--panel-inner);
+  border: 1px solid var(--panel-border);
+}
+
+.review-item.had-mistake {
+  border-color: rgba(224, 82, 82, 0.55);
+  background: rgba(224, 82, 82, 0.12);
+}
+
+.review-en {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.review-zh {
+  margin-left: 6px;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.review-ipa {
+  margin-left: 6px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.review-err {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--error);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.review-ex {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+
+.review-speak {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.review-speak:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.review-speak svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.action-btn {
+  height: 41px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 750;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+
+.action-btn:hover { transform: translateY(-1px); }
+
+.action-btn.primary {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.action-btn.secondary {
+  background: var(--panel-inner);
+  border-color: var(--panel-border);
+  color: var(--text-main);
+}
+
+.app-footer {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.app-footer kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-inner);
+  font-family: inherit;
+}
+
+/* Animations */
+@keyframes tileShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+
+@keyframes hintGlow {
+  0%, 100% { box-shadow: 0 5px 0 var(--tile-edge-1), 0 7px 0 var(--tile-edge-2); }
+  50% { box-shadow: 0 0 0 4px var(--gold-strong), 0 0 20px rgba(242, 200, 110, 0.7), 0 5px 0 var(--tile-edge-1); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   Responsive Breakpoints (Tablet & Phone)
+   ========================================================= */
+@media (max-width: 900px) {
+  .mahjong-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .split-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .level-tab-desc {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 12px 10px 26px;
+  }
+
+  .brand-copy h1 {
+    font-size: 1.24rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .brand-emblem {
+    width: 40px;
+    height: 46px;
+  }
+
+  .tool-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  .level-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .level-tab {
+    padding: 8px 10px;
+  }
+
+  .stats-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 10px;
+  }
+
+  .desktop-only {
+    display: none;
+  }
+
+  .mahjong-table {
+    border-width: 4px;
+    border-radius: 16px;
+    padding: 10px 8px 14px;
+  }
+
+  .legend-tip {
+    display: none;
+  }
+
+  .mahjong-grid,
+  .mahjong-grid[data-pairs="12"],
+  .mahjong-grid[data-pairs="16"],
+  .mahjong-grid[data-pairs="20"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+
+  .split-board {
+    gap: 7px;
+  }
+
+  .split-grid,
+  .split-grid[data-pairs="8"],
+  .split-grid[data-pairs="12"],
+  .split-grid[data-pairs="16"],
+  .split-grid[data-pairs="20"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 5px;
+  }
+
+  .mahjong-tile {
+    height: 78px;
+  }
+
+  .tile-front {
+    padding: 14px 3px 5px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 0 var(--tile-edge-1),
+      0 5px 0 var(--tile-edge-2),
+      0 7px 10px var(--tile-shadow);
+  }
+
+  .tile-word-en {
+    font-size: 0.82rem;
+    word-break: normal;
+  }
+
+  .tile-word-en.long {
+    font-size: 0.68rem;
+    letter-spacing: -0.02em;
+  }
+
+  .tile-word-en.xlong {
+    font-size: 0.6rem;
+    letter-spacing: -0.03em;
+  }
+
+  .tile-word-zh {
+    font-size: 0.9rem;
+  }
+
+  .tile-word-zh.long {
+    font-size: 0.78rem;
+  }
+
+  .tile-ipa {
+    font-size: 0.6rem;
+    margin-top: 2px;
+  }
+
+  .tile-speak {
+    width: 20px;
+    height: 20px;
+    top: 4px;
+    right: 4px;
+  }
+
+  .summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-list {
+    grid-template-columns: 1fr;
+  }
+}
