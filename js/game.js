@@ -389,9 +389,14 @@
     `;
 
     btn.addEventListener('click', (e) => {
-      if (e.target.closest('.tile-speak')) {
+      const speakBtn = e.target.closest('.tile-speak');
+      if (speakBtn) {
         e.stopPropagation();
-        SoundManager.speak(word.en);
+        speakBtn.classList.remove('is-speaking');
+        void speakBtn.offsetWidth;
+        speakBtn.classList.add('is-speaking');
+        setTimeout(() => speakBtn.classList.remove('is-speaking'), 700);
+        SoundManager.speak(word, { force: true });
         return;
       }
       handleTileClick(item, btn);
@@ -519,7 +524,7 @@
         if (side === 'en') state.selectedEn = null;
         else state.selectedZh = null;
       } else if (side === 'en') {
-        SoundManager.speak(word.en);
+        SoundManager.speak(word);
       }
       return;
     }
@@ -535,7 +540,7 @@
 
     if (side === 'en') {
       state.selectedEn = { id: word.id, uid };
-      SoundManager.speak(word.en);
+      SoundManager.speak(word);
     } else {
       state.selectedZh = { id: word.id, uid };
     }
@@ -671,7 +676,7 @@
       el.classList.add('is-hint');
       setTimeout(() => el.classList.remove('is-hint'), 1600);
     });
-    SoundManager.speak(target.en);
+    SoundManager.speak(target);
   }
 
   function finishRound() {
@@ -728,7 +733,14 @@
           ${speakerSVG}
         </button>
       `;
-      li.querySelector('.review-speak').addEventListener('click', () => SoundManager.speak(word.en));
+      const reviewBtn = li.querySelector('.review-speak');
+      reviewBtn.addEventListener('click', () => {
+        reviewBtn.classList.remove('is-speaking');
+        void reviewBtn.offsetWidth;
+        reviewBtn.classList.add('is-speaking');
+        setTimeout(() => reviewBtn.classList.remove('is-speaking'), 700);
+        SoundManager.speak(word, { force: true });
+      });
       els.reviewList.appendChild(li);
     });
 

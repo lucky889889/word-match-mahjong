@@ -1,10 +1,46 @@
 /**
- * 麻将牌清脆碰牌音效（Web Audio API）与英文发音朗读（Web Speech API）
+ * 麻将牌清脆碰牌音效（Web Audio API）+ 多源真人英文发音（HTML5 Audio + Web Speech 离线兜底）
+ * 解决安卓/iOS/微信内置浏览器缺少系统英文 TTS 语音包或 speechSynthesis 静音的问题。
  */
 const SoundManager = (() => {
+  const OXFORD_US_PREFIX = 'https://www.oxfordlearnersdictionaries.com/media/english/us_pron/';
+
   let audioCtx = null;
   let soundEnabled = true;
   let speechEnabled = true;
+
+  // 复用单个 HTMLAudioElement，确保在手机 Safari/Chrome 点击手势栈内可稳定触发播放
+  let voiceEl = null;
+  let speakToken = 0;
+  let stallTimer = null;
+  let cachedVoices = [];
+
+  function ensureVoiceEl() {
+    if (!voiceEl && typeof Audio !== 'undefined') {
+      voiceEl = new Audio();
+      voiceEl.preload = 'auto';
+      voiceEl.setAttribute('playsinline', '');
+      voiceEl.setAttribute('webkit-playsinline', '');
+    }
+    return voiceEl;
+  }
+
+  function refreshVoices() {
+    if ('speechSynthesis' in window) {
+      try {
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+      } catch (_) {}
+    }
+  }
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    refreshVoices();
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    } else {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  }
 
   function getContext() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -25,7 +61,6 @@ const SoundManager = (() => {
 
     const now = ctx.currentTime + startOffset;
 
-    // 1. 短促高频共振体（骨牌感）
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -39,7 +74,6 @@ const SoundManager = (() => {
     osc.start(now);
     osc.stop(now + 0.045);
 
-    // 2. 极短带通噪声脉冲（碰撞瞬态）
     const bufferSize = Math.floor(ctx.sampleRate * 0.025);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -111,25 +145,137 @@ const SoundManager = (() => {
   }
 
   function playWin() {
-    // 五声音阶清盘祝捷音效
     const notes = [523.25, 587.33, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
       playTone(n, idx * 0.075, 0.3, 0.07, 'sine');
     });
   }
 
-  function speak(word) {
-    if (!speechEnabled || !word || !('speechSynthesis' in window)) return;
+  function pickEnglishVoice() {
+    if (!cachedVoices.length) refreshVoices();
+    if (!cachedVoices.length) return null;
+    return (
+      cachedVoices.find((v) => /^en[-_]US$/i.test(v.lang)) ||
+      cachedVoices.find((v) => /^en[-_]GB$/i.test(v.lang)) ||
+      cachedVoices.find((v) => /^en/i.test(v.lang)) ||
+      null
+    );
+  }
+
+  function speakViaWebSpeech(word, token) {
+    if (token !== speakToken || !('speechSynthesis' in window)) return;
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(word);
-      utter.lang = 'en-US';
-      utter.rate = 0.92;
-      utter.pitch = 1.0;
-      window.speechSynthesis.speak(utter);
-    } catch (_) {
-      // Ignore restricted speech environments
+      const synth = window.speechSynthesis;
+      const doSpeak = () => {
+        if (token !== speakToken) return;
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'en-US';
+        utter.rate = 0.92;
+        utter.pitch = 1.0;
+        const enVoice = pickEnglishVoice();
+        if (enVoice) utter.voice = enVoice;
+        if (synth.paused) synth.resume();
+        synth.speak(utter);
+      };
+
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        // 避免 Chrome/Safari 上 cancel 后立刻 speak 被吞音
+        setTimeout(doSpeak, 60);
+      } else {
+        doSpeak();
+      }
+    } catch (_) {}
+  }
+
+  function stopVoice() {
+    speakToken += 1;
+    if (stallTimer) {
+      clearTimeout(stallTimer);
+      stallTimer = null;
     }
+    if (voiceEl) {
+      try {
+        voiceEl.onerror = null;
+        voiceEl.onplaying = null;
+        voiceEl.pause();
+      } catch (_) {}
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+  }
+
+  function speak(wordOrObj, { force = false } = {}) {
+    if (!force && !speechEnabled) return;
+    const en = typeof wordOrObj === 'string' ? wordOrObj.trim() : (wordOrObj && wordOrObj.en ? wordOrObj.en.trim() : '');
+    const au = typeof wordOrObj === 'object' && wordOrObj && wordOrObj.au ? wordOrObj.au : '';
+    if (!en) return;
+
+    stopVoice();
+    const token = speakToken;
+
+    // 多源真人 MP3 发音队列：有道美音（国内外均快）→ Oxford 录音室原声 → 有道英音 → 本地 Web Speech 离线兜底
+    const urls = [
+      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(en)}&type=2`
+    ];
+    if (au) {
+      urls.push(`${OXFORD_US_PREFIX}${au}`);
+    }
+    urls.push(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(en)}&type=1`);
+
+    const el = ensureVoiceEl();
+    if (!el || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      speakViaWebSpeech(en, token);
+      return;
+    }
+
+    let idx = 0;
+
+    const tryNext = () => {
+      if (token !== speakToken) return;
+      if (stallTimer) {
+        clearTimeout(stallTimer);
+        stallTimer = null;
+      }
+      if (idx >= urls.length) {
+        speakViaWebSpeech(en, token);
+        return;
+      }
+
+      const url = urls[idx++];
+      let advanced = false;
+      const failOver = () => {
+        if (advanced || token !== speakToken) return;
+        advanced = true;
+        tryNext();
+      };
+
+      el.onplaying = () => {
+        if (stallTimer) {
+          clearTimeout(stallTimer);
+          stallTimer = null;
+        }
+      };
+      el.onerror = failOver;
+
+      // 若 2.4 秒内未开始播放则自动切到下一个音源
+      stallTimer = setTimeout(failOver, 2400);
+
+      try {
+        el.src = url;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(failOver);
+        }
+      } catch (_) {
+        failOver();
+      }
+    };
+
+    tryNext();
   }
 
   return {
@@ -139,6 +285,7 @@ const SoundManager = (() => {
     playMismatch,
     playWin,
     speak,
+    stopVoice,
     isSoundEnabled: () => soundEnabled,
     isSpeechEnabled: () => speechEnabled,
     setSoundEnabled(val) {
@@ -146,9 +293,7 @@ const SoundManager = (() => {
     },
     setSpeechEnabled(val) {
       speechEnabled = Boolean(val);
-      if (!speechEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      if (!speechEnabled) stopVoice();
     }
   };
 })();

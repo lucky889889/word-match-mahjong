@@ -730,20 +730,29 @@ body[data-table-theme="wood"] .split-head.zh { color: var(--zh-ink); }
   position: absolute;
   top: 5px;
   right: 5px;
-  width: 22px;
-  height: 22px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--tile-sub);
-  background: rgba(21, 108, 87, 0.08);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  background: rgba(21, 108, 87, 0.09);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 
-.tile-speak:hover {
-  background: var(--en-tint);
-  color: var(--en-ink);
+.tile-speak:hover,
+.tile-speak.is-speaking {
+  background: var(--en-ink);
+  color: #ffffff;
+  transform: scale(1.1);
+}
+
+.review-speak.is-speaking {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--gold-ink);
 }
 
 .tile-speak svg {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-match-mahjong-v2';
+const CACHE_NAME = 'word-match-mahjong-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // 绝不拦截跨域请求（如外部 MP3 真人发音流），让浏览器原生 <audio> 直接播放
+  if (new URL(event.request.url).origin !== self.location.origin) return;
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
